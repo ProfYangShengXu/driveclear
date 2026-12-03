@@ -69,8 +69,11 @@ async def upload_video(file: UploadFile = File(...)):
     # 读取文件内容
     contents = await file.read()
 
-    # 保存到临时目录
-    file_path = save_upload(contents, file.filename)
+    # 保存到临时目录（扩展名非法时拒绝，避免拼出目录穿越路径）
+    try:
+        file_path = save_upload(contents, file.filename)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     # 验证视频
     is_valid, error_msg = validate_video(file_path)
@@ -252,6 +255,9 @@ def get_preview(video_id: str):
 @app.delete("/api/cleanup/{video_id}")
 def cleanup_video(video_id: str):
     """清理上传和结果文件"""
+    # video_id 参与 uploads/outputs 目录下的 glob 匹配，不校验会跨出目录删除同名文件
+    if not video_id.isalnum():
+        raise HTTPException(status_code=400, detail="video_id 格式非法")
     cleanup(video_id)
     return {"video_id": video_id, "message": "已清理"}
 

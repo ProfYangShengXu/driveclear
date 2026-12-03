@@ -165,6 +165,11 @@ def save_upload(file_bytes: bytes, original_filename: str) -> str:
     """
     _ensure_dirs()
     ext = Path(original_filename).suffix
+    # video_id 会被写进上传目录路径，同时作为后续 /api 的路径参数，
+    # 前端用 isalnum() 校验，故扩展名也须限制为字母数字，防止传入 "x/../../a" 之类
+    # 借后缀做目录穿越
+    if not ext[1:].isalnum():
+        raise ValueError(f"非法文件扩展名: {ext!r}")
     video_id = uuid.uuid4().hex
     filename = f"{video_id}{ext}"
     file_path = str(UPLOAD_DIR / filename)

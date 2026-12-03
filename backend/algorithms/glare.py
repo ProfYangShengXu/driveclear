@@ -121,7 +121,9 @@ def detect_glare(
     # intensity = 面积占比 × 平均亮度因子
     if total_glare_pixels > 0:
         # 眩光区域越大强度越高，但超过 30% 画面则降权（可能为全屏过曝）
-        area_factor = glare_ratio * 3.0 if glare_ratio < 0.3 else max(1.0 - glare_ratio, 0.2)
+        # 降权分支须保证结果 ≤ 1：全屏过曝时 1-ratio 趋近 0，直接用会把强度压到 0.2 以下
+        # 反而低于 30% 时的水平，故改用 (1-ratio)/0.7 线性收到 [0,1]
+        area_factor = glare_ratio * 3.0 if glare_ratio < 0.3 else max((1.0 - glare_ratio) / 0.7, 0.2)
     else:
         area_factor = 0.0
 
@@ -186,7 +188,8 @@ def suppress_glare(
     # 高斯模糊使硬边缘过渡自然
     kernel_size = max(31, min(h, w) // 10)
     if kernel_size % 2 == 0:
-        kernel_size += 1
+        kernel_size += 1  # 高斯核必须为奇数
+    kernel_size = min(kernel_size, min(h, w) if min(h, w) % 2 else min(h, w) - 1)
     mask_float = glare_mask.astype(np.float32) / 255.0
     mask_feather = cv2.GaussianBlur(mask_float, (kernel_size, kernel_size), kernel_size / 4.0)
     # 归一化确保 [0, 1]
