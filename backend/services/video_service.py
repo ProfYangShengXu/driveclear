@@ -49,6 +49,7 @@ def validate_video(file_path: str) -> tuple[bool, str]:
     # 尝试用 OpenCV 打开
     cap = cv2.VideoCapture(str(path))
     if not cap.isOpened():
+        cap.release()
         return False, "无法打开视频文件，文件可能已损坏"
     try:
         ret, frame = cap.read()

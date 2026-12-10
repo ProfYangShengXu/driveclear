@@ -7,7 +7,6 @@ import io
 from pathlib import Path
 
 import cv2
-import numpy as np
 from fastapi import Body, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse

@@ -11,7 +11,6 @@
 import threading
 from dataclasses import dataclass, field, fields
 from enum import Enum
-from pathlib import Path
 from typing import Callable
 
 import cv2
