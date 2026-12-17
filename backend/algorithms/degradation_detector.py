@@ -121,7 +121,7 @@ def _vertical_contrast_decay(gray: np.ndarray) -> float:
     Returns:
         decay: float [0, 1]，0=均匀, 1=极度衰减
     """
-    h, w = gray.shape
+    h = gray.shape[0]
     bands = 4
     bh = h // bands
     contrasts = []

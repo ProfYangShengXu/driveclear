@@ -24,6 +24,10 @@ import numpy as np
 # 灰度差归一化基准：像素差的绝对值超过该值即视为满运动（motion_map = 1）
 MOTION_DIFF_FULL_SCALE = 30.0
 
+# 融合 sigmoid 参数：以 FUSION_CENTER 为运动分界，斜率由 FUSION_SIGMOID_SLOPE 控制
+FUSION_CENTER = 0.3
+FUSION_SIGMOID_SLOPE = 10.0
+
 
 def compute_motion_map(
     current: np.ndarray, previous: np.ndarray, blur_ksize: int = 15
@@ -57,7 +61,8 @@ def fuse_frames(
 ) -> np.ndarray:
     """自适应融合
 
-    output = sigmoid(motion - 0.3) · temporal + (1 - sigmoid(...)) · dcp
+    output = sigmoid(FUSION_SIGMOID_SLOPE · (motion - FUSION_CENTER)) · temporal
+             + (1 - sigmoid(...)) · dcp
 
     Args:
         temporal_frame: Phase1 时域减法结果 (H, W, 3) uint8
@@ -67,7 +72,7 @@ def fuse_frames(
     Returns:
         fused: (H, W, 3) uint8
     """
-    alpha = 1.0 / (1.0 + np.exp(-10.0 * (motion_map - 0.3)))
+    alpha = 1.0 / (1.0 + np.exp(-FUSION_SIGMOID_SLOPE * (motion_map - FUSION_CENTER)))
     alpha = alpha[:, :, np.newaxis]
 
     fused = alpha * temporal_frame.astype(np.float32) + (1.0 - alpha) * dcp_frame.astype(

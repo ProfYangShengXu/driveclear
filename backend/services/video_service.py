@@ -44,7 +44,7 @@ def validate_video(file_path: str) -> tuple[bool, str]:
     except (FileNotFoundError, OSError) as e:
         return False, f"文件不存在或无法访问: {e}"
     if file_size > MAX_FILE_SIZE:
-        return False, f"文件过大（超过 500MB 限制）"
+        return False, f"文件过大（超过 {MAX_FILE_SIZE // 1024 // 1024}MB 限制）"
 
     # 尝试用 OpenCV 打开
     cap = cv2.VideoCapture(str(path))
