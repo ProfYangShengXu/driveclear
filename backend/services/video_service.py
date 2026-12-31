@@ -97,6 +97,7 @@ def read_frames(file_path: str, start_frame: int = 0, max_frames: int | None = N
     Yields:
         (frame_index, frame): 帧索引和 (H, W, 3) uint8 BGR 帧
     """
+    start_frame = max(0, start_frame)
     cap = cv2.VideoCapture(str(file_path))
     cap.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
 

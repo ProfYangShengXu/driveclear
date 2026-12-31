@@ -183,6 +183,9 @@ def suppress_glare(
         return frame.copy()
 
     h, w = frame.shape[:2]
+    # 短边 < 3 时高斯核会退化为 0，触发 cv2.GaussianBlur 断言失败
+    if min(h, w) < 3:
+        return frame.copy()
 
     # --- Step 1: 羽化眩光蒙版 ---
     # 高斯模糊使硬边缘过渡自然

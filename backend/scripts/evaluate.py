@@ -15,6 +15,11 @@ import cv2
 import numpy as np
 from skimage.metrics import peak_signal_noise_ratio, structural_similarity
 
+# 无参考质量评分权重（对比度、饱和度、边缘比例、清晰度）及清晰度满量程
+QUALITY_WEIGHTS = (0.3, 0.2, 0.3, 0.2)
+LAP_VAR_FULL_SCALE = 500.0
+FRAME_DETAIL_LIMIT = 100
+
 
 # ─── 单帧评估 ────────────────────────────────────────────────────────────
 
@@ -92,8 +97,9 @@ def evaluate_frame_no_reference(enhanced: np.ndarray) -> dict:
     # 近似无参考质量评分（基于边缘保持 + 对比度 + 饱和度综合）
     # 非标准 NIQE，但可作为替代指标
     edge_ratio = _edge_ratio(gray)
-    quality_score = (contrast * 0.3 + saturation * 0.2 + edge_ratio * 0.3 +
-                     min(lap_var / 500, 1.0) * 0.2)
+    w_contrast, w_sat, w_edge, w_sharp = QUALITY_WEIGHTS
+    quality_score = (contrast * w_contrast + saturation * w_sat + edge_ratio * w_edge +
+                     min(lap_var / LAP_VAR_FULL_SCALE, 1.0) * w_sharp)
 
     return {
         "laplacian_variance": round(lap_var, 4),
@@ -155,7 +161,7 @@ def evaluate_video(
         psnr_list.append(fr["psnr"])
         ssim_list.append(fr["ssim"])
 
-        if frame_idx < 100:  # 只保留前 100 帧明细
+        if frame_idx < FRAME_DETAIL_LIMIT:  # 只保留前 N 帧明细
             frame_details.append({
                 "frame": frame_idx,
                 **fr,

@@ -15,6 +15,11 @@ Phase 2: 暗通道先验 (Dark Channel Prior) 去雾
 import cv2
 import numpy as np
 
+# 快速模式参数（降采样比例、暗通道/引导滤波最小尺寸）
+FAST_SCALE = 0.25
+FAST_MIN_PATCH = 7
+FAST_MIN_GUIDE_RADIUS = 5
+
 
 def dark_channel(image: np.ndarray, patch_size: int = 15) -> np.ndarray:
     """计算暗通道
@@ -86,11 +91,10 @@ def estimate_transmission(
     """
     if fast:
         h, w = image.shape[:2]
-        scale = 0.25
-        small = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
-        small_A = A.copy()
-        normalized = small.astype(np.float32) / (small_A[np.newaxis, np.newaxis, :] + 1e-6)
-        dark_small = dark_channel(normalized, max(patch_size, 7))
+        small = cv2.resize(image, None, fx=FAST_SCALE, fy=FAST_SCALE,
+                           interpolation=cv2.INTER_LINEAR)
+        normalized = small.astype(np.float32) / (A[np.newaxis, np.newaxis, :] + 1e-6)
+        dark_small = dark_channel(normalized, max(patch_size, FAST_MIN_PATCH))
         transmission_small = 1.0 - omega * dark_small
         transmission_small = np.clip(transmission_small, 0.05, 1.0)
 
@@ -100,7 +104,7 @@ def estimate_transmission(
                 transmission_small = cv2.ximgproc.guidedFilter(
                     guide=gray_small,
                     src=transmission_small.astype(np.float32),
-                    radius=max(guide_radius // 4, 5),
+                    radius=max(guide_radius // 4, FAST_MIN_GUIDE_RADIUS),
                     eps=guide_eps,
                 )
             except (cv2.error, AttributeError):
